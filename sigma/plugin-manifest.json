@@ -1,0 +1,22 @@
+{
+  "connectors": [],
+  "whiteListedDomains": [
+    "https://boxie-api-10110949640.development.catalystappsail.com"
+  ],
+  "service": "DESK",
+  "cspDomains": {
+    "connect-src": [
+      "https://boxie-api-10110949640.development.catalystappsail.com"
+    ]
+  },
+  "storage": false,
+  "locale": ["en"],
+  "config": [],
+  "modules": {
+    "widgets": [{
+      "name": "Boxie AI Assistant",
+      "location": "desk.ticket.detail.rightpanel",
+      "url": "/app/index.html"
+    }]
+  }
+}

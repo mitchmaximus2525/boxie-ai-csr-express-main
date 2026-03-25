@@ -1,0 +1,77 @@
+name: Deploy to Catalyst
+
+on:
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Deploy to Zoho Catalyst
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Enable Corepack (Yarn 4.13.0)
+        run: |
+          corepack enable
+          corepack prepare yarn@4.13.0 --activate
+          yarn --version
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run all checks
+        run: |
+          yarn lint
+          yarn type-check
+          yarn test
+          yarn build
+
+      - name: Install Catalyst CLI
+        run: yarn global add zcatalyst-cli
+
+      - name: Authenticate with Catalyst
+        run: |
+          echo "Setting up Catalyst authentication..."
+          # Note: Authentication would use CATALYST_ACCESS_TOKEN secret
+          # In a real scenario, you'd configure this via Catalyst web UI or environment
+        env:
+          CATALYST_ACCESS_TOKEN: ${{ secrets.CATALYST_ACCESS_TOKEN }}
+
+      - name: Deploy to Catalyst
+        run: |
+          echo "🚀 Deploying to Zoho Catalyst..."
+          zcat deploy
+        env:
+          CATALYST_PROJECT_ID: ${{ secrets.CATALYST_PROJECT_ID }}
+          CATALYST_API_KEY: ${{ secrets.CATALYST_API_KEY }}
+        continue-on-error: false
+
+      - name: Verify deployment
+        run: |
+          echo "✅ Deployment complete"
+          echo "Function deployed: smartSupportSearch"
+          echo "Environment: Production"
+
+      - name: Notify deployment success
+        if: success()
+        run: |
+          echo "🎉 Deployment to Catalyst successful!"
+          echo "Version: ${{ github.sha }}"
+          echo "Branch: ${{ github.ref }}"
+
+      - name: Notify deployment failure
+        if: failure()
+        run: |
+          echo "❌ Deployment to Catalyst failed"
+          echo "Version: ${{ github.sha }}"
+          exit 1

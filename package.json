@@ -1,0 +1,88 @@
+{
+  "name": "boxie-ai-csr-express",
+  "version": "1.0.1",
+  "description": "CSR Copilot - Express REST API with Zoho Catalyst for Zoho Desk",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "prepare": "yarn install && husky install || true",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "start:azure": "corepack enable && func start",
+    "dev": "tsx watch src/index.ts",
+    "func:start": "yarn build && func start",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src test --ext .ts",
+    "lint:fix": "eslint src test --ext .ts --fix",
+    "type-check": "tsc --noEmit",
+    "azure:deploy": "az webapp deploy --resource-group boxie-rg --name boxie-ai-csr-express --src-path deploy.zip --type zip",
+    "azure:logs": "az webapp log tail --resource-group boxie-rg --name boxie-ai-csr-express",
+    "azure:config": "az webapp config appsettings list --resource-group boxie-rg --name boxie-ai-csr-express",
+    "pre-commit": "lint-staged"
+  },
+  "keywords": [
+    "express",
+    "zoho-desk",
+    "custom-gpt",
+    "csr-copilot",
+    "catalyst",
+    "quickml",
+    "rag",
+    "rest-api"
+  ],
+  "author": "Wine Shipping",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
+    "applicationinsights": "^3.12.0",
+    "axios": "^1.7.9",
+    "cors": "^2.8.6",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "node-cache": "^5.1.2",
+    "openai": "^4.77.0",
+    "openapi-types": "^12.1.3",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.5",
+    "@types/supertest": "^6.0.2",
+    "@typescript-eslint/eslint-plugin": "^8.57.1",
+    "@typescript-eslint/parser": "^8.57.1",
+    "@vitest/coverage-v8": "^1.0.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-only-warn": "^1.2.1",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.2",
+    "prettier": "^3.1.1",
+    "supertest": "^6.3.4",
+    "tsx": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vitest": "^1.2.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "packageManager": "yarn@4.13.0",
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "yarn type-check"
+    ],
+    "*.json": [
+      "prettier --write"
+    ]
+  },
+  "resolutions": {
+    "@types/express": "4.17.25",
+    "@types/express-serve-static-core": "4.17.25"
+  }
+}

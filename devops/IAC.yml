@@ -1,0 +1,77 @@
+pr: none
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - devops/main.bicep
+      - devops/params/*
+      - devops/IAC.yml
+
+variables:
+  azureSubscription: 'WS-OPT-TEST-f434c Subscription'
+  testResourceGroup: 'rg-boxie-test'
+  productionResourceGroup: 'rg-boxie-prod'
+
+stages:
+  - stage: Deploy_Test_IaC
+    displayName: Deploy test IaC
+    jobs:
+      - deployment: Deploy_Test_Infrastructure
+        displayName: Deploy test infrastructure
+        environment: boxie-test
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: Deploy test Bicep
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      deployment=$(az deployment group create \
+                        --resource-group "$(testResourceGroup)" \
+                        --template-file devops/main.bicep \
+                        --parameters devops/params/test.bicepparam \
+                        --output json)
+                      echo "${deployment}" | jq '.properties.outputs'
+
+  - stage: Deploy_Production_IaC
+    displayName: Deploy production IaC
+    dependsOn: Deploy_Test_IaC
+    condition: succeeded()
+    jobs:
+      - deployment: Deploy_Production_Infrastructure
+        displayName: Deploy production infrastructure
+        environment: boxie-production
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - task: AzureCLI@2
+                  displayName: Deploy production Bicep
+                  inputs:
+                    azureSubscription: $(azureSubscription)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      deployment=$(az deployment group create \
+                        --resource-group "$(productionResourceGroup)" \
+                        --template-file devops/main.bicep \
+                        --parameters devops/params/prod.bicepparam \
+                        --output json)
+                      echo "${deployment}" | jq '.properties.outputs'

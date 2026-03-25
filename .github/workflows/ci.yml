@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: Lint
+
+    steps:
+      - &checkout-step
+        name: Checkout code
+        uses: actions/checkout@v4
+
+      - &setup-node-step
+        name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - &enable-corepack-step
+        name: Enable Corepack (Yarn 4.13.0)
+        run: |
+          corepack enable
+          corepack prepare yarn@4.13.0 --activate
+          yarn --version
+
+      - &install-deps-step
+        name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run ESLint
+        run: yarn lint
+        continue-on-error: false
+
+      - name: Run TypeScript type-check
+        run: yarn type-check
+        continue-on-error: false
+
+  test:
+    runs-on: ubuntu-latest
+    name: Test
+
+    steps:
+      - *checkout-step
+      - *setup-node-step
+      - *enable-corepack-step
+      - *install-deps-step
+
+      - name: Build project
+        run: yarn build
+        continue-on-error: false
+
+      - name: Check build output
+        run: |
+          if [ ! -d "dist" ]; then
+            echo "Build failed: dist directory not created"
+            exit 1
+          fi
+          echo "✓ Build successful"
+
+      - name: Run tests
+        run: yarn test
+        continue-on-error: false
+
+  code-quality:
+    runs-on: ubuntu-latest
+    name: Code Quality
+
+    steps:
+      - *checkout-step
+      - *setup-node-step
+      - *enable-corepack-step
+      - *install-deps-step
+
+      - name: Security audit
+        run: yarn npm audit --audit-level=moderate
+        continue-on-error: true
+
+  package:
+    runs-on: ubuntu-latest
+    name: Package Artifact
+    needs: [lint, test, code-quality]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - *checkout-step
+      - *setup-node-step
+      - *enable-corepack-step
+      - *install-deps-step
+
+      - name: Build project
+        run: yarn build
+
+      - name: Create function package
+        run: |
+          mkdir -p out
+          zip -qr out/boxie-functionapp.zip dist public package.json yarn.lock node_modules
+
+      - name: Upload deploy artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: boxie
+          path: out/boxie-functionapp.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  success:
+    runs-on: ubuntu-latest
+    name: CI Complete
+    needs: [lint, test, code-quality, package]
+    if: always()
+
+    steps:
+      - name: Check pipeline status
+        run: |
+          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ] || [ "${{ needs.code-quality.result }}" != "success" ]; then
+            echo "❌ CI Pipeline failed"
+            exit 1
+          fi
+
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ needs.package.result }}" != "success" ]; then
+            echo "❌ Artifact packaging failed"
+            exit 1
+          fi
+
+          echo "✅ CI Pipeline passed - Ready to deploy"

@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+build/
+dist/
+out/
+
+# Cache directories
+.cache/
+.eslintcache
+
+# Environment and config files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Generated files
+*.min.js
+*.bundle.js
+
+# Public assets (no need to lint)
+public/
+
+# Coverage reports
+coverage/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Package manager files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# TypeScript declaration files from builds
+*.d.ts
+!src/**/*.d.ts
+!types/**/*.d.ts
+!global.d.ts
+
+# Storybook
+storybook-static/
+
+# DevOps and deployment
+devops/
+azure-pipelines*.yaml
+Dockerfile
+helm-chart/

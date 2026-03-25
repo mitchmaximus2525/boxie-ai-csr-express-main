@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boxie AI CSR</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f7f8fa; --surface: #ffffff; --border: #e2e6ea;
+      --text: #1a1d21; --text-secondary: #5e6368; --accent: #1a73e8;
+      --accent-hover: #1557b0; --success: #0d904f; --warn: #e37400;
+      --error: #d93025; --radius: 8px; --shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      font-size: 13px; line-height: 1.5; color: var(--text);
+      background: var(--bg); padding: 0; overflow-x: hidden;
+    }
+
+    /* ── Header ───────────────────────────────────────── */
+    .header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px; background: var(--accent); color: #fff;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header svg { width: 22px; height: 22px; flex-shrink: 0; }
+    .header h1 { font-size: 14px; font-weight: 600; }
+    .header .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; margin-left: auto;
+      background: #4caf50; border: 1.5px solid rgba(255,255,255,.4);
+    }
+    .header .status-dot.offline { background: var(--error); }
+
+    /* ── Ticket Banner ────────────────────────────────── */
+    .ticket-banner {
+      padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .ticket-banner .ticket-id { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .3px; }
+    .ticket-banner .ticket-subject { font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ticket-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; font-size: 11px; font-weight: 500;
+      padding: 2px 8px; border-radius: 10px; background: #e8eaed; color: var(--text-secondary);
+    }
+    .badge.priority-High, .badge.priority-Urgent { background: #fce8e6; color: var(--error); }
+    .badge.priority-Medium { background: #fef7e0; color: var(--warn); }
+    .badge.priority-Low { background: #e6f4ea; color: var(--success); }
+    .badge.status-Open { background: #e8f0fe; color: var(--accent); }
+    .badge.status-Closed, .badge.status-Resolved { background: #e6f4ea; color: var(--success); }
+
+    /* ── Tab Bar ──────────────────────────────────────── */
+    .tab-bar {
+      display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 46px; z-index: 9;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px 4px; font-size: 12px; font-weight: 500; text-align: center;
+      border: none; background: transparent; color: var(--text-secondary);
+      cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s;
+    }
+    .tab-btn:hover { color: var(--text); background: #f1f3f4; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Panels ───────────────────────────────────────── */
+    .panel { display: none; padding: 12px 16px; }
+    .panel.active { display: block; }
+
+    /* ── Cards ────────────────────────────────────────── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 { font-size: 12px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .card h3 .icon { font-size: 14px; }
+    .card p, .card li { font-size: 12.5px; color: var(--text-secondary); }
+    .card ul { padding-left: 18px; }
+    .card ul li { margin-bottom: 3px; }
+
+    /* ── Insight Row ──────────────────────────────────── */
+    .insight-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+    .insight-row .label { color: var(--text-secondary); }
+    .insight-row .value { font-weight: 500; }
+
+    /* ── Buttons ──────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: var(--radius); font-size: 12px; font-weight: 500;
+      border: none; cursor: pointer; transition: all .15s; width: 100%;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface); color: var(--accent); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #f1f3f4; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-group { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-group .btn { flex: 1; }
+
+    /* ── Response Area ────────────────────────────────── */
+    .response-box {
+      background: #f8f9fa; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap;
+      max-height: 280px; overflow-y: auto; margin-top: 8px; color: var(--text);
+    }
+
+    /* ── KB Article List ──────────────────────────────── */
+    .kb-item {
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .kb-item:last-child { border-bottom: none; }
+    .kb-item .title { font-weight: 600; font-size: 12.5px; color: var(--accent); cursor: pointer; }
+    .kb-item .title:hover { text-decoration: underline; }
+    .kb-item .excerpt { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Search ───────────────────────────────────────── */
+    .search-bar {
+      display: flex; gap: 6px; margin-bottom: 12px;
+    }
+    .search-bar input {
+      flex: 1; padding: 7px 10px; font-size: 12px; border: 1px solid var(--border);
+      border-radius: var(--radius); outline: none; transition: border .15s;
+    }
+    .search-bar input:focus { border-color: var(--accent); }
+    .search-bar button { padding: 7px 12px; }
+
+    /* ── Empty / Error / Loading states ───────────────── */
+    .state-msg {
+      text-align: center; padding: 32px 16px; color: var(--text-secondary); font-size: 12px;
+    }
+    .state-msg .icon { font-size: 28px; margin-bottom: 8px; }
+    .state-msg.error { color: var(--error); }
+
+    /* ── Tone Selector ────────────────────────────────── */
+    .tone-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tone-chip {
+      padding: 5px 10px; font-size: 11px; font-weight: 500; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+      transition: all .15s; color: var(--text-secondary);
+    }
+    .tone-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── Scrollbar ────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+    /* ── Skeleton Loader ──────────────────────────────── */
+    .skeleton { background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+    .skeleton-line { height: 12px; margin-bottom: 8px; width: 100%; }
+    .skeleton-line.short { width: 60%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* ── Toast ────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      padding: 10px 14px; border-radius: var(--radius); font-size: 12px;
+      color: #fff; z-index: 100; transform: translateY(80px); opacity: 0;
+      transition: all .3s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--error); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6M9 13h4"/></svg>
+    <h1>Boxie AI CSR</h1>
+    <div class="status-dot" id="statusDot" title="API Status"></div>
+  </div>
+
+  <!-- Ticket Banner -->
+  <div class="ticket-banner" id="ticketBanner">
+    <div class="ticket-id" id="ticketNum">Loading ticket…</div>
+    <div class="ticket-subject" id="ticketSubject">—</div>
+    <div class="ticket-meta" id="ticketMeta"></div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="summary">Summary</button>
+    <button class="tab-btn" data-tab="response">Respond</button>
+    <button class="tab-btn" data-tab="resolve">Resolve</button>
+    <button class="tab-btn" data-tab="kb">KB</button>
+  </div>
+
+  <!-- ═══ Summary Panel ═══ -->
+  <div class="panel active" id="panel-summary">
+    <div id="summaryContent">
+      <div class="state-msg"><div class="icon">📊</div>Click below to analyse this ticket with AI</div>
+      <button class="btn btn-primary" id="btnSummarise" onclick="runSummarise()">
+        Summarise Ticket
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Response Panel ═══ -->
+  <div class="panel" id="panel-response">
+    <div class="tone-row">
+      <span class="tone-chip active" data-tone="professional">Professional</span>
+      <span class="tone-chip" data-tone="friendly">Friendly</span>
+      <span class="tone-chip" data-tone="urgent">Urgent</span>
+    </div>
+    <button class="btn btn-primary" id="btnGenerate" onclick="runGenerate()">
+      Draft Response
+    </button>
+    <div id="responseContent"></div>
+  </div>
+
+  <!-- ═══ Resolve Panel ═══ -->
+  <div class="panel" id="panel-resolve">
+    <div id="resolveContent">
+      <div class="state-msg"><div class="icon">🔧</div>Get AI-powered resolution suggestions</div>
+      <button class="btn btn-primary" id="btnResolve" onclick="runResolve()">
+        Suggest Resolution
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ KB Panel ═══ -->
+  <div class="panel" id="panel-kb">
+    <div class="search-bar">
+      <input type="text" id="kbSearch" placeholder="Search knowledge base…" />
+      <button class="btn btn-primary" style="width:auto" onclick="runKBSearch()">Search</button>
+    </div>
+    <div id="kbContent">
+      <div class="state-msg"><div class="icon">📚</div>Search for relevant Knowledge Base articles</div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+// ── Configuration ────────────────────────────────────────────
+const CONFIG = {
+  baseUrl: 'https://boxie-api-10110949640.development.catalystappsail.com',
+  apiKey: 'boxie-secure-key-2026',
+};
+
+let currentTicketId = null;
+let currentTicket = null;
+let selectedTone = 'professional';
+
+// ── Zoho Desk SDK bootstrap ─────────────────────────────────
+// When embedded inside Zoho Desk, the SDK provides the ticket context.
+// Outside of Zoho Desk we fall back to URL ?ticketId= for testing.
+function initWidget() {
+  if (typeof ZOHODESK !== 'undefined' && ZOHODESK.extension) {
+    ZOHODESK.extension.onload(function (app) {
+      window._app = app;
+      app.instance.on('ticket.get', function (data) {
+        if (data && data.ticket) {
+          currentTicketId = data.ticket.id || data.ticket.ticketNumber;
+          loadTicket(currentTicketId);
+        }
+      });
+      // Try getting current ticket right away
+      app.instance.request('ticket.get').then(function (data) {
+        if (data && data.ticket) {
+          currentTicketId = data.ticket.id || data.ticket.ticketNumber;
+          loadTicket(currentTicketId);
+        }
+      }).catch(function () {
+        fallbackInit();
+      });
+    });
+  } else {
+    fallbackInit();
+  }
+}
+
+function fallbackInit() {
+  // Standalone / testing mode — grab from URL or use a demo ticket
+  const params = new URLSearchParams(window.location.search);
+  currentTicketId = params.get('ticketId');
+  if (currentTicketId) {
+    loadTicket(currentTicketId);
+  } else {
+    document.getElementById('ticketNum').textContent = 'No ticket selected';
+    document.getElementById('ticketSubject').textContent = 'Open this widget from a Zoho Desk ticket, or add ?ticketId=ID to the URL';
+  }
+}
+
+// ── API helper ───────────────────────────────────────────────
+async function api(path, opts = {}) {
+  const sep = path.includes('?') ? '&' : '?';
+  const url = `${CONFIG.baseUrl}${path}${sep}key=${CONFIG.apiKey}`;
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: { message: res.statusText } }));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// ── Load Ticket ──────────────────────────────────────────────
+async function loadTicket(id) {
+  try {
+    const resp = await api(`/api/tickets/${id}`);
+    currentTicket = resp.data;
+    renderTicketBanner(currentTicket);
+    setOnline(true);
+  } catch (e) {
+    document.getElementById('ticketNum').textContent = `Ticket #${id}`;
+    document.getElementById('ticketSubject').textContent = 'Failed to load ticket';
+    setOnline(false);
+    showToast('Could not load ticket: ' + e.message, 'error');
+  }
+}
+
+function renderTicketBanner(t) {
+  document.getElementById('ticketNum').textContent = `Ticket #${t.ticketNumber || t.id}`;
+  document.getElementById('ticketSubject').textContent = t.subject || '(no subject)';
+  const meta = document.getElementById('ticketMeta');
+  meta.innerHTML = '';
+  if (t.status) meta.innerHTML += `<span class="badge status-${t.status}">${t.status}</span>`;
+  if (t.priority) meta.innerHTML += `<span class="badge priority-${t.priority}">${t.priority}</span>`;
+  if (t.channel) meta.innerHTML += `<span class="badge">${t.channel}</span>`;
+}
+
+// ── Tab Switching ────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Tone Selector ────────────────────────────────────────────
+document.querySelectorAll('.tone-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.tone-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedTone = chip.dataset.tone;
+  });
+});
+
+// ── Summarise ────────────────────────────────────────────────
+async function runSummarise() {
+  if (!currentTicketId) return showToast('No ticket loaded', 'error');
+  const container = document.getElementById('summaryContent');
+  container.innerHTML = skeleton(5);
+  try {
+    const resp = await api(`/api/ai/tickets/${currentTicketId}/summarize`, {
+      method: 'POST',
+      body: JSON.stringify({ includeNextSteps: true, maxLength: 500 }),
+    });
+    const d = resp.data;
+    container.innerHTML = `
+      <div class="card">
+        <h3><span class="icon">📋</span> Summary</h3>
+        <p>${esc(d.summary)}</p>
+      </div>
+      <div class="card">
+        <h3><span class="icon">🔍</span> Insights</h3>
+        <div class="insight-row"><span class="label">Sentiment</span><span class="value">${sentimentBadge(d.insights?.sentiment)}</span></div>
+        <div class="insight-row"><span class="label">Category</span><span class="value">${esc(d.insights?.predictedCategory || '—')}</span></div>
+        <div class="insight-row"><span class="label">Est. Resolution</span><span class="value">${esc(d.insights?.estimatedResolutionTime || '—')}</span></div>
+      </div>
+      ${d.nextSteps && d.nextSteps.length ? `
+      <div class="card">
+        <h3><span class="icon">➡️</span> Next Steps</h3>
+        <ul>${d.nextSteps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+      </div>` : ''}
+      <button class="btn btn-secondary" onclick="runSummarise()">Refresh</button>
+    `;
+  } catch (e) {
+    container.innerHTML = errorState('Summarisation failed', e.message, 'runSummarise()');
+  }
+}
+
+// ── Generate Response ────────────────────────────────────────
+async function runGenerate() {
+  if (!currentTicketId) return showToast('No ticket loaded', 'error');
+  const btn = document.getElementById('btnGenerate');
+  const container = document.getElementById('responseContent');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Generating…';
+  container.innerHTML = skeleton(6);
+  try {
+    const resp = await api(`/api/ai/tickets/${currentTicketId}/generate-response`, {
+      method: 'POST',
+      body: JSON.stringify({ tone: selectedTone, includeReferences: true }),
+    });
+    const d = resp.data;
+    container.innerHTML = `
+      <div class="response-box" id="draftText">${esc(d.response)}</div>
+      ${d.suggestedNextSteps && d.suggestedNextSteps.length ? `
+      <div class="card" style="margin-top:10px;">
+        <h3><span class="icon">📌</span> Agent Notes</h3>
+        <ul>${d.suggestedNextSteps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+      </div>` : ''}
+      ${d.referenceArticles && d.referenceArticles.length ? `
+      <div class="card">
+        <h3><span class="icon">📎</span> Referenced KB Articles</h3>
+        <ul>${d.referenceArticles.map(a => `<li>${esc(a.title)}</li>`).join('')}</ul>
+      </div>` : ''}
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="copyDraft()">Copy Draft</button>
+        <button class="btn btn-secondary" onclick="runGenerate()">Regenerate</button>
+      </div>
+    `;
+  } catch (e) {
+    container.innerHTML = errorState('Response generation failed', e.message, 'runGenerate()');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Draft Response';
+  }
+}
+
+function copyDraft() {
+  const text = document.getElementById('draftText')?.innerText;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(
+    () => showToast('Copied to clipboard', 'success'),
+    () => showToast('Failed to copy', 'error')
+  );
+}
+
+// ── Suggest Resolution ───────────────────────────────────────
+async function runResolve() {
+  if (!currentTicketId) return showToast('No ticket loaded', 'error');
+  const container = document.getElementById('resolveContent');
+  container.innerHTML = skeleton(5);
+  try {
+    const resp = await api(`/api/ai/tickets/${currentTicketId}/similar-resolved`);
+    const d = resp.data;
+    container.innerHTML = `
+      <div class="card">
+        <h3><span class="icon">🔎</span> Analysis</h3>
+        <p>${esc(d.analysis)}</p>
+      </div>
+      <div class="card">
+        <h3><span class="icon">✅</span> Suggested Resolution</h3>
+        <p>${esc(d.suggestedResolution)}</p>
+      </div>
+      <button class="btn btn-secondary" onclick="runResolve()">Re-analyse</button>
+    `;
+  } catch (e) {
+    container.innerHTML = errorState('Resolution suggestion failed', e.message, 'runResolve()');
+  }
+}
+
+// ── KB Search ────────────────────────────────────────────────
+document.getElementById('kbSearch').addEventListener('keydown', e => { if (e.key === 'Enter') runKBSearch(); });
+
+async function runKBSearch() {
+  const q = document.getElementById('kbSearch').value.trim();
+  const container = document.getElementById('kbContent');
+  if (!q) {
+    // If no search term, try ticket subject
+    if (currentTicket?.subject) {
+      document.getElementById('kbSearch').value = currentTicket.subject;
+      return runKBSearch();
+    }
+    return showToast('Enter a search term', 'error');
+  }
+  container.innerHTML = skeleton(4);
+  try {
+    const resp = await api(`/api/kb/articles?search=${encodeURIComponent(q)}`);
+    const articles = resp.data || [];
+    if (!articles.length) {
+      container.innerHTML = '<div class="state-msg"><div class="icon">🔍</div>No articles found</div>';
+      return;
+    }
+    container.innerHTML = articles.map(a => `
+      <div class="kb-item">
+        <div class="title" onclick="viewArticle('${a.id}')">${esc(a.title)}</div>
+        ${a.excerpt ? `<div class="excerpt">${esc(a.excerpt)}</div>` : ''}
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = errorState('KB search failed', e.message, 'runKBSearch()');
+  }
+}
+
+async function viewArticle(id) {
+  try {
+    const resp = await api(`/api/kb/articles/${id}`);
+    const a = resp.data;
+    const container = document.getElementById('kbContent');
+    container.innerHTML = `
+      <button class="btn btn-secondary" onclick="runKBSearch()" style="margin-bottom:10px;">← Back to results</button>
+      <div class="card">
+        <h3>${esc(a.title)}</h3>
+        <div style="font-size:12.5px;line-height:1.6;max-height:350px;overflow-y:auto;margin-top:8px;">
+          ${a.bodyHtml || esc(a.bodyText || 'No content available.')}
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    showToast('Failed to load article: ' + e.message, 'error');
+  }
+}
+
+// ── Utilities ────────────────────────────────────────────────
+function esc(s) { if (!s) return ''; const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function skeleton(lines) {
+  return Array.from({ length: lines }, (_, i) =>
+    `<div class="skeleton skeleton-line${i % 3 === 2 ? ' short' : ''}" style="animation-delay:${i * .1}s"></div>`
+  ).join('');
+}
+
+function errorState(title, msg, retryFn) {
+  return `<div class="state-msg error"><div class="icon">⚠️</div><strong>${esc(title)}</strong><br/>${esc(msg)}<br/><button class="btn btn-secondary" style="margin-top:10px;width:auto;display:inline-flex;" onclick="${retryFn}">Retry</button></div>`;
+}
+
+function sentimentBadge(s) {
+  const colors = { positive: 'var(--success)', negative: 'var(--error)', frustrated: 'var(--error)', neutral: 'var(--text-secondary)' };
+  return `<span style="color:${colors[s] || colors.neutral}">${esc(s || 'unknown')}</span>`;
+}
+
+function setOnline(ok) {
+  document.getElementById('statusDot').classList.toggle('offline', !ok);
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Init ─────────────────────────────────────────────────────
+initWidget();
+</script>
+
+<!-- Zoho Desk Extension SDK (loaded when inside Zoho Desk) -->
+<script src="https://live.zwidgets.com/js-sdk/1.0/ZohoEmbededAppSDK.min.js"></script>
+</body>
+</html>

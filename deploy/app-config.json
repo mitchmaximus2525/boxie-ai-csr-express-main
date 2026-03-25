@@ -1,0 +1,29 @@
+{
+  "build_path": "deploy",
+  "command": "sh start.sh",
+  "stack": "node18",
+  "env_variables": {
+    "NODE_ENV": "production",
+    "PORT": 9000,
+    "LOG_LEVEL": "info",
+    "AUTH_MODE": "header",
+    "AUTH_HEADER_NAME": "X-API-Key",
+    "ZOHO_DESK_BASE_URL": "https://desk.zoho.com/api/v1",
+    "ZOHO_DESK_ACCOUNTS_URL": "https://accounts.zoho.com",
+    "ZOHO_DESK_KB_BASE_URL": "https://desk.zoho.com/api/v1",
+    "ZOHO_DESK_KB_ENABLED": true,
+    "AI_PROVIDER": "anthropic",
+    "AI_MODEL": "claude-sonnet-4-20250514",
+    "AI_ENABLED": true,
+    "INTERNAL_DOCS_ENABLED": true,
+    "RATE_LIMIT_WINDOW_MS": 60000,
+    "RATE_LIMIT_MAX_REQUESTS": 60,
+    "MOCK_MODE": false,
+    "BOXIE_API_KEY": "<set in Azure App Service Application Settings or Key Vault>",
+    "ZOHO_DESK_ORG_ID": "<set in Azure App Service Application Settings or Key Vault>",
+    "ZOHO_DESK_CLIENT_ID": "<set in Azure App Service Application Settings or Key Vault>",
+    "ZOHO_DESK_CLIENT_SECRET": "<set in Azure App Service Application Settings or Key Vault>",
+    "ZOHO_DESK_REFRESH_TOKEN": "<set in Azure App Service Application Settings or Key Vault>",
+    "ANTHROPIC_API_KEY": "<set in Azure App Service Application Settings or Key Vault>"
+  }
+}

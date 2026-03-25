@@ -1,0 +1,221 @@
+{
+  "extension": {
+    "name": "Boxie AI CSR",
+    "version": "1.0.0",
+    "description": "AI-Powered Customer Support Assistant for Zoho Desk - Provides smart ticket routing, KB recommendations, and instant search across support systems",
+    "author": "Boxie Team",
+    "license": "MIT",
+    "category": "productivity",
+    "scope": [
+      "support",
+      "customization"
+    ],
+    "authentication": {
+      "type": "API_KEY",
+      "location": "HEADER",
+      "headerName": "X-API-Key"
+    },
+    "widget": {
+      "location": "desk.ticket.detail.rightpanel",
+      "url": "/widget/widget.html",
+      "name": "Boxie AI Assistant",
+      "description": "AI-powered ticket analysis, response drafting, and KB search"
+    },
+    "endpoints": {
+      "base": {
+        "production": "https://boxie-ai-csr-express.azurewebsites.net",
+        "development": "http://localhost:9000",
+        "authentication": "required"
+      },
+      "api": [
+        {
+          "path": "/search/tickets",
+          "method": "POST",
+          "description": "Search and rank support tickets",
+          "auth": "required",
+          "rateLimit": "60 requests/minute"
+        },
+        {
+          "path": "/search/kb",
+          "method": "POST",
+          "description": "Search knowledge base articles",
+          "auth": "required",
+          "rateLimit": "60 requests/minute"
+        },
+        {
+          "path": "/search/docs",
+          "method": "POST",
+          "description": "Search internal documentation",
+          "auth": "required",
+          "rateLimit": "60 requests/minute"
+        },
+        {
+          "path": "/tickets/:id",
+          "method": "GET",
+          "description": "Get ticket details with AI analysis",
+          "auth": "required",
+          "rateLimit": "60 requests/minute"
+        },
+        {
+          "path": "/contacts/:id",
+          "method": "GET",
+          "description": "Get contact information",
+          "auth": "required",
+          "rateLimit": "60 requests/minute"
+        },
+        {
+          "path": "/health",
+          "method": "GET",
+          "description": "Health check endpoint with circuit breaker status",
+          "auth": "required",
+          "rateLimit": "unlimited"
+        }
+      ]
+    },
+    "permissions": [
+      {
+        "resource": "tickets",
+        "actions": ["read", "update"]
+      },
+      {
+        "resource": "contacts",
+        "actions": ["read"]
+      },
+      {
+        "resource": "knowledge_base",
+        "actions": ["read"]
+      },
+      {
+        "resource": "ticket_threads",
+        "actions": ["read", "create"]
+      }
+    ],
+    "features": {
+      "ticketSearch": {
+        "enabled": true,
+        "description": "Intelligent ticket search with ML ranking",
+        "caching": true,
+        "cacheTTL": "5 minutes"
+      },
+      "kbSearch": {
+        "enabled": true,
+        "description": "Knowledge base search with relevance ranking",
+        "caching": true,
+        "cacheTTL": "1 hour"
+      },
+      "internalDocsSearch": {
+        "enabled": true,
+        "description": "Search internal documentation and runbooks",
+        "caching": true,
+        "cacheTTL": "10 minutes"
+      },
+      "contactInformation": {
+        "enabled": true,
+        "description": "Retrieve and display contact details",
+        "caching": true,
+        "cacheTTL": "10 minutes"
+      },
+      "ticketAnalysis": {
+        "enabled": true,
+        "description": "AI analysis of ticket content and recommendations",
+        "caching": false
+      }
+    },
+    "deployment": {
+      "platform": "Azure App Service",
+      "runtime": "Node.js 18+",
+      "memoryAllocation": "512MB - 2GB (configurable)",
+      "scaling": "Auto-scaling based on load",
+      "reliability": {
+        "circuitBreaker": "enabled",
+        "caching": "enabled",
+        "healthChecks": "enabled"
+      }
+    },
+    "environment": {
+      "required": [
+        "ZOHO_DESK_BASE_URL",
+        "ZOHO_DESK_ORG_ID",
+        "ZOHO_DESK_ACCESS_TOKEN",
+        "ZOHO_DESK_KB_BASE_URL",
+        "BOXIE_API_KEY"
+      ],
+      "optional": [
+        "SENTRY_DSN",
+        "CACHE_TTL_TICKET",
+        "CACHE_TTL_CONTACT",
+        "RATE_LIMIT_MAX_REQUESTS",
+        "CB_FAILURE_THRESHOLD"
+      ]
+    },
+    "dependencies": {
+      "node": ">=18.0.0",
+      "npm": ">=9.0.0"
+    },
+    "security": {
+      "encryption": "TLS 1.2+ (enforced by Azure App Service)",
+      "authentication": "API Key + Zoho OAuth2",
+      "rateLimiting": "60 requests/minute per API key",
+      "inputValidation": "Zod schema validation",
+      "xssProtection": "Enabled (Helmet.js)",
+      "corsEnabled": true
+    },
+    "monitoring": {
+      "logging": "JSON structured logging (Pino)",
+      "metrics": "Azure App Service metrics + Application Insights",
+      "alerts": "Azure Monitor alerts configurable",
+      "circuitBreakerStatus": "Available via /health endpoint",
+      "errorTracking": "Sentry (optional)"
+    },
+    "rateLimit": {
+      "default": "60 requests/minute per API key",
+      "window": "1 minute rolling",
+      "burstAllowed": false
+    },
+    "supportedMethods": [
+      "GET",
+      "POST"
+    ],
+    "contentType": "application/json",
+    "responseFormat": "JSON",
+    "errorHandling": {
+      "400": "Bad Request - Invalid parameters",
+      "401": "Unauthorized - Invalid API key",
+      "403": "Forbidden - Insufficient permissions",
+      "404": "Not Found - Resource not found",
+      "429": "Too Many Requests - Rate limit exceeded",
+      "500": "Internal Server Error - Check /health for circuit breaker status",
+      "503": "Service Unavailable - Circuit breaker open"
+    },
+    "changelog": {
+      "1.0.0": {
+        "date": "2026-02-20",
+        "changes": [
+          "Initial release",
+          "Circuit breaker for API resilience",
+          "TTL-based caching for performance",
+          "Health endpoint with metrics",
+          "Comprehensive error handling",
+          "Zoho Catalyst deployment support"
+        ]
+      }
+    },
+    "support": {
+      "documentation": "https://github.com/mitchmaximus2525/boxie-ai-csr-express",
+      "issues": "https://github.com/mitchmaximus2525/boxie-ai-csr-express/issues",
+      "contactEmail": "support@example.com"
+    },
+    "activationSteps": [
+      "1. Deploy to Azure App Service via GitHub Actions or: npm run azure:deploy",
+      "2. Set environment variables in Azure App Service Application Settings",
+      "3. Register extension URL in Zoho Desk admin",
+      "4. Test with: curl -H 'X-API-Key: your-key' https://boxie-ai-csr-express.azurewebsites.net/health",
+      "5. Enable for teams in Zoho Desk settings"
+    ],
+    "deactivationSteps": [
+      "1. Unregister extension from Zoho Desk admin",
+      "2. Stop or delete the Azure App Service",
+      "3. Revoke API keys"
+    ]
+  }
+}

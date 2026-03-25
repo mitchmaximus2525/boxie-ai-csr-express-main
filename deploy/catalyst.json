@@ -1,0 +1,10 @@
+{
+  "appsail": [
+    {
+      "name": "boxie-api",
+      "stack": "node18",
+      "command": "node dist/index.js",
+      "build_path": "./"
+    }
+  ]
+}

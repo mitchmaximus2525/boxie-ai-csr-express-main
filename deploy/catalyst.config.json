@@ -1,0 +1,14 @@
+{
+  "project_id": "14575000000014001",
+  "project_name": "boxie-csr-catalyst",
+  "functions": [
+    {
+      "name": "smartSupportSearch",
+      "handler": "functions/smartSupportSearch/index.js",
+      "runtime": "nodejs18",
+      "timeout": 60,
+      "memory": 512,
+      "type": "http"
+    }
+  ]
+}
